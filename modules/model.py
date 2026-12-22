@@ -4,8 +4,10 @@ from monai.networks.layers import Norm
 from monai.networks.nets import UNet
 from monai.networks.nets.segresnet import *
 
+import torch
+import torch.nn as nn
 
-def get_segres_model(in_channels=4, out_channels=1):
+def get_segres_model(in_channels=1, out_channels=1):
     """
     Create and return a simple 2D SegResNet model using MONAI.
 
@@ -30,7 +32,7 @@ def get_segres_model(in_channels=4, out_channels=1):
     return model
 
 
-def get_unet_model(in_channels=4, out_channels=1):
+def get_unet_model(in_channels=1, out_channels=1):
     """
     Create and return a simple 2D UNET model using MONAI.
 
@@ -53,4 +55,26 @@ def get_unet_model(in_channels=4, out_channels=1):
         norm=Norm.BATCH,
     )
     
+    return model
+
+def get_deeplabv3_model(in_channels=1, out_channels=1, pretrained=True):
+
+    # https://pytorch.org/hub/pytorch_vision_deeplabv3_resnet101/
+    model = torch.hub.load('pytorch/vision:v0.10.0', 'deeplabv3_resnet50', pretrained=pretrained)
+    # or any of these variants
+    # model = torch.hub.load('pytorch/vision:v0.10.0', 'deeplabv3_resnet101', pretrained=True)
+    # model = torch.hub.load('pytorch/vision:v0.10.0', 'deeplabv3_mobilenet_v3_large', pretrained=True)
+
+    # since the default is for 3 channels RGB imgs, we have to change the conv layer to accept 1 channel of ultrsound img 
+    if in_channels != 3:
+        old_conv = model.backbone.conv1
+        new_conv = nn.Conv2d(in_channels, old_conv.out_channels, kernel_size=old_conv.kernel_size, stride=old_conv.stride, padding=old_conv.padding, bias=False)
+        model.backbone.conv1 = new_conv
+        if pretrained:
+            new_conv.weight.data=old_conv.weight.data.mean(dim=1, keepdim=True) # to average weights across channels
+
+    model.classifier[4] =nn.Conv2d(256, out_channels, kernel_size=1) # change the classifier to output 1 channel for binary segmentation
+    if model.aux_classifier is not None:
+        model.aux_classifier[4] = nn.Conv2d(256, out_channels, kernel_size=1)
+
     return model

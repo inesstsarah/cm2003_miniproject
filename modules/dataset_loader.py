@@ -44,7 +44,7 @@ class DatasetLoader(Dataset):
         image_tensor = TF.to_tensor(image)
         mask_tensor = (TF.to_tensor(mask) > 0.5).float() # convert to binary mask (0/1)
 
-        return image_tensor, mask_tensor
+        return {"image": image_tensor, "label": mask_tensor} # to match the train funciton
 
     def __len__(self):
         return len(self.df)

@@ -7,7 +7,7 @@ import time
 import torch
 from tqdm import tqdm
 
-from cm2003.evaluation import evaluate
+from modules import evaluate
 
 
 class CSVLogger:
