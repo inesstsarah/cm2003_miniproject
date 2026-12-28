@@ -55,7 +55,7 @@ def get_dataloader(split_dir, images_dir, masks_dir, batch_size=32):
     val_ds= DatasetLoader(os.path.join(split_dir,"val.xlsx"), images_dir, masks_dir)
     test_ds= DatasetLoader(os.path.join(split_dir,"test.xlsx"), images_dir, masks_dir)
 
-    train_dl=DataLoader(train_ds, batch_size=batch_size, shuffle=True)
+    train_dl=DataLoader(train_ds, batch_size=batch_size, shuffle=True, drop_last=True) #need to drop the last image bcs 1929 / 4 gives one leftover image which rises an error
     val_dl=DataLoader(val_ds, batch_size=batch_size, shuffle=False)
     test_dl=DataLoader(test_ds, batch_size=batch_size, shuffle=False)
 
