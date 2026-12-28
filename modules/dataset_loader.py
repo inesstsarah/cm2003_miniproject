@@ -38,13 +38,13 @@ class DatasetLoader(Dataset):
 
         # load image and mask
         image = Image.open(image_path).convert("L").resize(self.img_size) # convert to grayscale and resize
-        mask = Image.open(mask_path).convert("L").resize(self.img_size)
+        mask = Image.open(mask_path).convert("L").resize(self.img_size, resample=Image.NEAREST)
 
         # convert to tnesors for PyTorch
         image_tensor = TF.to_tensor(image)
         mask_tensor = (TF.to_tensor(mask) > 0.5).float() # convert to binary mask (0/1)
 
-        return {"image": image_tensor, "label": mask_tensor} # to match the train funciton
+        return image_tensor, mask_tensor # to match the train funciton
 
     def __len__(self):
         return len(self.df)

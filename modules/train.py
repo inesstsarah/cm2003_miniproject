@@ -7,7 +7,7 @@ import time
 import torch
 from tqdm import tqdm
 
-from modules import evaluate
+from modules.evaluation import evaluate
 
 
 class CSVLogger:
@@ -80,12 +80,16 @@ def train(model, train_loader, loss_fn, optimizer, device, epochs, save_dir, val
         best_dice = checkpoint.get("best_dice", -1.0)
 
     if overfit_batch:
-        batch = next(iter(train_loader))
-        inputs, labels = batch["image"].to(device), batch["label"].to(device)
+        inputs, labels = next(iter(train_loader))
+        inputs, labels = inputs.to(device), labels.to(device)
         model.train()
         for step in range(epochs):
             optimizer.zero_grad()
-            loss = loss_fn(model(inputs), labels)
+            outputs = model(inputs)
+            if isinstance(outputs,dict):
+                outputs=outputs["out"]
+
+            loss = loss_fn(outputs, labels)
             loss.backward()
             optimizer.step()
             print(f"Step {step + 1}/{epochs}, loss on the single batch: {loss.item():.4f}")
@@ -95,11 +99,14 @@ def train(model, train_loader, loss_fn, optimizer, device, epochs, save_dir, val
         start = time.time()
         model.train()
         epoch_loss, num_batches = 0.0, 0
-        for batch in tqdm(train_loader, desc=f"Epoch {epoch + 1}", leave=False):
-            inputs, labels = batch["image"].to(device), batch["label"].to(device)
+        for inputs, labels in tqdm(train_loader, desc=f"Epoch {epoch + 1}", leave=False):
+            inputs, labels = inputs.to(device), labels.to(device)
             optimizer.zero_grad()
             with torch.autocast(device_type="cuda", enabled=use_amp):
-                loss = loss_fn(model(inputs), labels)
+                outputs = model(inputs)
+                if isinstance(outputs,dict):
+                    outputs=outputs["out"]
+                loss = loss_fn(outputs, labels)
             scaler.scale(loss).backward()
             scaler.step(optimizer)
             scaler.update()

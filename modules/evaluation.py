@@ -1,9 +1,11 @@
 # Python code for evaluation 
 # Python code to assess accuracy of the segmentation 
 import scipy
-from skimage.metrics import jaccard_score, hausdorff_distance
+from skimage.metrics import hausdorff_distance
+from sklearn.metrics import jaccard_score 
 import torch
 from collections import defaultdict
+import numpy as np
 
 
 def dice_coefficient(gt_img, res_img):
@@ -56,30 +58,40 @@ def evaluate(model, data_loader, device, threshold=0.5, verbose=True):
     """
     model.eval()
     model.to(device)
-    counts = defaultdict(lambda: torch.zeros(3, dtype=torch.float64))  # TP, FP, FN per img
+    # counts = defaultdict(lambda: torch.zeros(3, dtype=torch.float64))  # TP, FP, FN per img
+
+    dice_list, iou_list,hd_list=[],[],[]
 
     with torch.no_grad():
-        for batch in data_loader:
-            inputs, labels = batch["image"].to(device), batch["label"].to(device)
-            preds = torch.sigmoid(model(inputs)) > threshold
-            labels = labels > 0.5
-            tp = (preds & labels).flatten(1).sum(1)
-            fp = (preds & ~labels).flatten(1).sum(1)
-            fn = (~preds & labels).flatten(1).sum(1)
+        for inputs,labels in data_loader:
+            inputs = inputs.to(device)
+            outputs = model(inputs)
 
-            #dice_per_img += torch.stack()
-            
-            for v, t, p, n in zip(batch["image"].tolist(), tp.cpu(), fp.cpu(), fn.cpu()): # Change from volume to image
-                counts[v] += torch.stack([t, p, n]).double()
+            if isinstance(outputs,dict):
+                outputs=outputs["out"]
 
-    dice_per_img = []
-    for tp, fp, fn in counts.values():
-        if tp + fp + fn > 0:  # volumes without tumour and without predicted tumour are skipped
-            dice_per_img.append((2 * tp / (2 * tp + fp + fn)).item())
-    dice = sum(dice_per_img) / len(dice_per_img) if dice_per_img else float("nan")
+            preds = (torch.sigmoid(outputs) > threshold).cpu().numpy()
+            gts = (labels > 0.5).cpu().numpy()
+
+            for pred,gt in zip(preds,gts):
+                gt_2d,pred_2d = gt[0],pred[0]    
+
+                dice_list.append(dice_coefficient(gt_2d,pred_2d))
+                iou_list.append(intersection_over_union(gt_2d,pred_2d))
+                if pred_2d.any() and gt_2d.any(): #to prevent from inf if predistion is empty
+                    hd_list.append(hausdorff_dist(gt_2d,pred_2d))
+
+
+    summary = {
+        "dice": float(np.mean(dice_list)),
+        "iou": float(np.mean(iou_list)),
+        "hausdorff": float(np.mean(hd_list)) if hd_list else float("nan"),
+    }
+
     if verbose:
-        print(f"Mean Dice per volume: {dice:.4f} ({len(dice_per_img)} volumes)")
-    return {"dice": dice, "dice_per_volume": dice_per_img}    
+        print(f"Dice: {summary['dice']: .4f} | IoU: {summary['iou']: .4f} | Hausdorff: {summary['hausdorff']:.2f}px")
+
+    return summary
 
 
     

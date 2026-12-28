@@ -8,6 +8,8 @@ from modules.model import *
 from modules.train import train
 from modules.evaluation import evaluate
 
+from monai.losses import DiceCELoss
+
 # %% PREPARE DATASET (already split into train (70%), validation (15%) and test (15%) sets)
 # it's safe to run this cell again since it won't split again if the split files exist
 
@@ -32,7 +34,7 @@ else:
 
 
 # %% LOAD DATASET
-train_loader,val_loader,test_loader = get_dataloader(SPLIT_DIR, IMAGES_DIR, MASKS_DIR, batch_size=32)
+train_loader,val_loader,test_loader = get_dataloader(SPLIT_DIR, IMAGES_DIR, MASKS_DIR, batch_size=4)
 
 # just to check the first batch
 images, masks = next(iter(train_loader))
@@ -54,7 +56,7 @@ print("using device:", device)
 epochs = 3
 
 model_deeplab = get_deeplabv3_model()
-loss_fn = torch.nn.CrossEntropyLoss()
+loss_fn = DiceCELoss(sigmoid=True)
 optimizer = torch.optim.AdamW(model_deeplab.parameters(), lr=1e-3, weight_decay=1e-5)
 scheduler_cosine=torch.optim.lr_scheduler.CosineAnnealingLR(optimizer,T_max=epochs)
 
@@ -66,40 +68,41 @@ trained_model, history = train(
     optimizer=optimizer,
     device=device,
     epochs=epochs,
+    # overfit_batch=True,
     scheduler=scheduler_cosine,
     save_dir="checkpoints/deeplab_adamW_cosine_3epochs",  # use a new directory for every experiment
     load_path=None,  # set to a checkpoint, e.g. "checkpoints/baseline/last.pth", to resume training
 )
 
 # Evaluate the best model on the validation set
-# results = evaluate(trained_model, val_loader, device)
+results = evaluate(trained_model, val_loader, device, verbose=True)
 # %% U-Net
-if torch.cuda.is_available():
-    device = torch.device("cuda")
-elif torch.backends.mps.is_available():
-    device = torch.device("mps")  # Apple-silicon Mac
-else:
-    device = torch.device("cpu")
-print("using device:", device)
+# if torch.cuda.is_available():
+#     device = torch.device("cuda")
+# elif torch.backends.mps.is_available():
+#     device = torch.device("mps")  # Apple-silicon Mac
+# else:
+#     device = torch.device("cpu")
+# print("using device:", device)
 
-# deeplabv3
-epochs = 3
+# # deeplabv3
+# epochs = 3
 
-model_unet = get_unet_model()
-loss_fn = torch.nn.CrossEntropyLoss()
-optimizer = torch.optim.AdamW(model_unet.parameters(), lr=1e-3, weight_decay=1e-5)
-scheduler_cosine=torch.optim.lr_scheduler.CosineAnnealingLR(optimizer,T_max=epochs)
+# model_unet = get_unet_model()
+# loss_fn = DiceCELoss(sigmoid=True)
+# optimizer = torch.optim.AdamW(model_unet.parameters(), lr=1e-3, weight_decay=1e-5)
+# scheduler_cosine=torch.optim.lr_scheduler.CosineAnnealingLR(optimizer,T_max=epochs)
 
-trained_model, history = train(
-    model=model_deeplab,
-    train_loader=train_loader, 
-    val_loader=val_loader,
-    loss_fn=loss_fn,
-    optimizer=optimizer,
-    device=device,
-    epochs=epochs,
-    scheduler=scheduler_cosine,
-    save_dir="checkpoints/unet_adamW_cosine_3epochs",  # use a new directory for every experiment
-    load_path=None,  # set to a checkpoint, e.g. "checkpoints/baseline/last.pth", to resume training
-)
+# trained_model, history = train(
+#     model=model_unet,
+#     train_loader=train_loader, 
+#     val_loader=val_loader,
+#     loss_fn=loss_fn,
+#     optimizer=optimizer,
+#     device=device,
+#     epochs=epochs,
+#     scheduler=scheduler_cosine,
+#     save_dir="checkpoints/unet_adamW_cosine_3epochs",  # use a new directory for every experiment
+#     load_path=None,  # set to a checkpoint, e.g. "checkpoints/baseline/last.pth", to resume training
+# )
 
