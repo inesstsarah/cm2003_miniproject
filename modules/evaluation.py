@@ -36,5 +36,9 @@ def intersection_over_union(gt_img, res_img):
     iou = jaccard_score(gt_img.flatten(), res_img.flatten())
         
     return iou 
+
+def evaluate():
     
+
+
     

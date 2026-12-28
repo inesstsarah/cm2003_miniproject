@@ -73,3 +73,33 @@ trained_model, history = train(
 
 # Evaluate the best model on the validation set
 # results = evaluate(trained_model, val_loader, device)
+# %% U-Net
+if torch.cuda.is_available():
+    device = torch.device("cuda")
+elif torch.backends.mps.is_available():
+    device = torch.device("mps")  # Apple-silicon Mac
+else:
+    device = torch.device("cpu")
+print("using device:", device)
+
+# deeplabv3
+epochs = 3
+
+model_unet = get_unet_model()
+loss_fn = torch.nn.CrossEntropyLoss()
+optimizer = torch.optim.AdamW(model_unet.parameters(), lr=1e-3, weight_decay=1e-5)
+scheduler_cosine=torch.optim.lr_scheduler.CosineAnnealingLR(optimizer,T_max=epochs)
+
+trained_model, history = train(
+    model=model_deeplab,
+    train_loader=train_loader, 
+    val_loader=val_loader,
+    loss_fn=loss_fn,
+    optimizer=optimizer,
+    device=device,
+    epochs=epochs,
+    scheduler=scheduler_cosine,
+    save_dir="checkpoints/unet_adamW_cosine_3epochs",  # use a new directory for every experiment
+    load_path=None,  # set to a checkpoint, e.g. "checkpoints/baseline/last.pth", to resume training
+)
+
