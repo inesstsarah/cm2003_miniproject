@@ -56,7 +56,7 @@ def evaluate(model, data_loader, device, threshold=0.5, verbose=True):
     """
     model.eval()
     model.to(device)
-    counts = defaultdict(lambda: torch.zeros(3, dtype=torch.float64))  # TP, FP, FN per volume
+    counts = defaultdict(lambda: torch.zeros(3, dtype=torch.float64))  # TP, FP, FN per img
 
     with torch.no_grad():
         for batch in data_loader:
@@ -66,17 +66,20 @@ def evaluate(model, data_loader, device, threshold=0.5, verbose=True):
             tp = (preds & labels).flatten(1).sum(1)
             fp = (preds & ~labels).flatten(1).sum(1)
             fn = (~preds & labels).flatten(1).sum(1)
-            for v, t, p, n in zip(batch["volume"].tolist(), tp.cpu(), fp.cpu(), fn.cpu()):
+
+            #dice_per_img += torch.stack()
+            
+            for v, t, p, n in zip(batch["image"].tolist(), tp.cpu(), fp.cpu(), fn.cpu()): # Change from volume to image
                 counts[v] += torch.stack([t, p, n]).double()
 
-    dice_per_volume = []
+    dice_per_img = []
     for tp, fp, fn in counts.values():
         if tp + fp + fn > 0:  # volumes without tumour and without predicted tumour are skipped
-            dice_per_volume.append((2 * tp / (2 * tp + fp + fn)).item())
-    dice = sum(dice_per_volume) / len(dice_per_volume) if dice_per_volume else float("nan")
+            dice_per_img.append((2 * tp / (2 * tp + fp + fn)).item())
+    dice = sum(dice_per_img) / len(dice_per_img) if dice_per_img else float("nan")
     if verbose:
-        print(f"Mean Dice per volume: {dice:.4f} ({len(dice_per_volume)} volumes)")
-    return {"dice": dice, "dice_per_volume": dice_per_volume}    
+        print(f"Mean Dice per volume: {dice:.4f} ({len(dice_per_img)} volumes)")
+    return {"dice": dice, "dice_per_volume": dice_per_img}    
 
 
     
