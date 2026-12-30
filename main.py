@@ -34,7 +34,7 @@ else:
 
 
 # %% LOAD DATASET
-train_loader,val_loader,test_loader = get_dataloader(SPLIT_DIR, IMAGES_DIR, MASKS_DIR, batch_size=16)
+train_loader,val_loader,test_loader = get_dataloader(SPLIT_DIR, IMAGES_DIR, MASKS_DIR, batch_size=4)
 
 # just to check the first batch
 images, masks = next(iter(train_loader))
@@ -55,27 +55,29 @@ print("using device:", device)
 # deeplabv3
 epochs = 3
 
-# model_deeplab = get_deeplabv3_model()
+model_deeplab = get_deeplabv3_model()
 # loss_fn = DiceCELoss(sigmoid=True)
-# optimizer = torch.optim.AdamW(model_deeplab.parameters(), lr=1e-3, weight_decay=1e-5)
-# scheduler_cosine=torch.optim.lr_scheduler.CosineAnnealingLR(optimizer,T_max=epochs)
+loss_fn = torch.nn.BCEWithLogitsLoss()
+# optimizer = torch.optim.AdamW(model_deeplab.parameters(), lr=1e-3, weight_decay=1e-5) #checkpoints/deeplab_adamW_cosine_3epochs
+optimizer = torch.optim.AdamW(model_deeplab.parameters(), lr=1e-4, weight_decay=1e-5) #checkpoints/deeplab_adamW_cosine_3epochs_lr1e-4
+scheduler_cosine=torch.optim.lr_scheduler.CosineAnnealingLR(optimizer,T_max=epochs)
 
-# trained_model, history = train(
-#     model=model_deeplab,
-#     train_loader=train_loader, 
-#     val_loader=val_loader,
-#     loss_fn=loss_fn,
-#     optimizer=optimizer,
-#     device=device,
-#     epochs=epochs,
-#     # overfit_batch=True,
-#     scheduler=scheduler_cosine,
-#     save_dir="checkpoints/deeplab_adamW_cosine_3epochs",  # use a new directory for every experiment
-#     load_path=None,  # set to a checkpoint, e.g. "checkpoints/baseline/last.pth", to resume training
-# )
+trained_model, history = train(
+    model=model_deeplab,
+    train_loader=train_loader, 
+    val_loader=val_loader,
+    loss_fn=loss_fn,
+    optimizer=optimizer,
+    device=device,
+    epochs=epochs,
+    # overfit_batch=True,
+    scheduler=scheduler_cosine,
+    save_dir="checkpoints/deeplab_adamW_cosine_3epochs_lr1e-4_BCElog",  # use a new directory for every experiment
+    load_path=None,  # set to a checkpoint, e.g. "checkpoints/baseline/last.pth", to resume training
+)
 
-# # Evaluate the best model on the validation set
-# results = evaluate(trained_model, val_loader, device, verbose=True)
+# Evaluate the best model on the validation set
+results = evaluate(trained_model, val_loader, device, verbose=True)
 # %% U-Net
 if torch.cuda.is_available():
     device = torch.device("cuda")
