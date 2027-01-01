@@ -54,7 +54,7 @@ def evaluate(model, data_loader, device, threshold=0.5, verbose=True):
         verbose (bool): Print the result.
 
     Returns:
-        dict with "dice" (mean over volumes) and "dice_per_volume" (list).
+        summary (dict) with "dice", "iou", and "hausdorff".
     """
     model.eval()
     model.to(device)
@@ -92,6 +92,8 @@ def evaluate(model, data_loader, device, threshold=0.5, verbose=True):
         print(f"Dice: {summary['dice']: .4f} | IoU: {summary['iou']: .4f} | Hausdorff: {summary['hausdorff']:.2f}px")
 
     return summary
+
+
 
 
     

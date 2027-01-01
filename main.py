@@ -53,11 +53,11 @@ else:
 print("using device:", device)
 
 # deeplabv3
-epochs = 3
+epochs = 20
 
 model_deeplab = get_deeplabv3_model()
-# loss_fn = DiceCELoss(sigmoid=True)
-loss_fn = torch.nn.BCEWithLogitsLoss()
+loss_fn = DiceCELoss(sigmoid=True)
+#loss_fn = torch.nn.BCEWithLogitsLoss()
 # optimizer = torch.optim.AdamW(model_deeplab.parameters(), lr=1e-3, weight_decay=1e-5) #checkpoints/deeplab_adamW_cosine_3epochs
 optimizer = torch.optim.AdamW(model_deeplab.parameters(), lr=1e-4, weight_decay=1e-5) #checkpoints/deeplab_adamW_cosine_3epochs_lr1e-4
 scheduler_cosine=torch.optim.lr_scheduler.CosineAnnealingLR(optimizer,T_max=epochs)
