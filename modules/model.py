@@ -3,9 +3,32 @@ from monai.networks.nets.attentionunet import *
 from monai.networks.layers import Norm
 from monai.networks.nets import UNet
 from monai.networks.nets.segresnet import *
+from monai.networks.nets.swin_unetr import *
+
 
 import torch
 import torch.nn as nn
+
+def get_swinunetr_model(in_channels=1, out_channels=1):
+    """
+        Create and return a simple 2D SwinUNETR model using MONAI.
+    
+        Args:
+            in_channels (int): Number of input channels.
+            out_channels (int): Number of output channels: 1 for binary (tumour / no tumour)
+                segmentation with a sigmoid, or more for multi-class segmentation.
+        
+        Returns:
+            monai.networks.nets.SwinUNETR: The SegResNet model.
+        """
+    model = SwinUNETR(
+        spatial_dims=2,
+        in_channels=in_channels, 
+        out_channels=out_channels)
+    return model
+
+
+
 
 def get_segres_model(in_channels=1, out_channels=1):
     """

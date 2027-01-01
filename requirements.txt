@@ -18,3 +18,5 @@ openpyxl
 
 # For GridSearch
 skorch
+
+einops
