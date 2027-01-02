@@ -34,7 +34,9 @@ else:
 
 
 # %% LOAD DATASET
-train_loader,val_loader,test_loader = get_dataloader(SPLIT_DIR, IMAGES_DIR, MASKS_DIR, batch_size=4)
+# added augmentation -- turn off if not needed
+train_loader,val_loader,test_loader = get_dataloader(SPLIT_DIR, IMAGES_DIR, MASKS_DIR, 
+                                                     batch_size=16, augment=True)
 
 # just to check the first batch
 images, masks = next(iter(train_loader))
@@ -104,9 +106,65 @@ trained_model, history = train(
     device=device,
     epochs=epochs,
     scheduler=scheduler_cosine,
-    save_dir="checkpoints/unet_adamW_cosine_20epochs_batch16",  # use a new directory for every experiment
+    save_dir="checkpoints/unet_adamW_cosine_20epochs_batch16_augment",  # use a new directory for every experiment
     load_path=None,  # set to a checkpoint, e.g. "checkpoints/baseline/last.pth", to resume training
 )
 
 # Evaluate the best model on the validation set
 results = evaluate(trained_model, val_loader, device, verbose=True)
+
+# %% VISUALIZATION
+from modules.attention_maps import GradCAM, apply_cam
+
+device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+
+def visualize_attention(model, target_layer, data_loader, device, sample_idx=0):
+    model.to(device).eval()
+
+    # take a single image with mask from test_loader
+    images, masks = next(iter(data_loader))
+    single_img = images[sample_idx:sample_idx+1].to(device)
+    single_mask = masks[sample_idx:sample_idx+1]
+
+    # generate grad-cam heatmap 
+    gradcam = GradCAM(model, target_layer)
+    cam = gradcam.generate_cam(single_img, target_class=0)
+
+    # binary predicted mask computation
+    with torch.no_grad():
+        outputs = model(single_img)
+
+        if isinstance(outputs,dict):
+            outputs=outputs["out"]
+
+        pred_mask = (torch.sigmoid(outputs) > 0.5).float()
+
+    # plot original | ground truth | prediciton | attention map and remove hooks
+    apply_cam(single_img, single_mask, cam, class_idx=0, prediction=pred_mask)
+    gradcam.remove_hooks()
+
+# For U-Net
+model_unet = get_unet_model(in_channels=1, out_channels=1)
+load_unet = torch.load(
+    "C:/Users/Admin/Documents/GitHub/cm2003_miniproject/checkpoints/unet_adamW_cosine_20epochs_batch16_augment",
+    map_location=device,
+    weights_only=True
+)
+
+model_unet.load_state_dict(load_unet["model"])
+print("U-Net Attention Map:")
+visualize_attention(model_unet, target_layer=model_unet.model[-1], 
+                    data_loader=test_loader, device=device, sample_idx=0)
+
+# For DeepLabV3
+model_deeplab = get_deeplabv3_model(in_channels=1, out_channels=1, pretrained=False)
+load_deeplab = torch.load(
+    "C:/Users/Admin/Documents/GitHub/cm2003_miniproject/checkpoints/deeplab_adamW_cosine_20epochs_lr1e-4_BCElog",
+    map_location=device,
+    weights_only=True
+)
+
+model_deeplab.load_state_dict(load_deeplab["model"])
+print("DeepLabV3 Attention Map:")
+visualize_attention(model_deeplab, target_layer=model_deeplab.backbone.layer4[-1], 
+                    data_loader=test_loader, device=device, sample_idx=0)

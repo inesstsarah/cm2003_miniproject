@@ -24,7 +24,10 @@ def get_swinunetr_model(in_channels=1, out_channels=1):
     model = SwinUNETR(
         spatial_dims=2,
         in_channels=in_channels, 
-        out_channels=out_channels)
+        out_channels=out_channels,
+        feature_size=48,
+        )
+    
     return model
 
 
@@ -72,13 +75,17 @@ def get_unet_model(in_channels=1, out_channels=1):
         spatial_dims=2,
         in_channels=in_channels,
         out_channels=out_channels,
-        channels=(32, 64, 128, 256),
-        strides=(2, 2, 2),
+        # channels=(32, 64, 128, 256),
+        # channels=(64, 128, 256, 512),
+        channels=(32, 64, 128, 256, 512),
+        strides=(2, 2, 2, 2),
         num_res_units=2,
         norm=Norm.BATCH,
     )
     
     return model
+
+
 
 def get_deeplabv3_model(in_channels=1, out_channels=1, pretrained=True):
 
