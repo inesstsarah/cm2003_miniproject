@@ -34,7 +34,8 @@ else:
 
 
 # %% LOAD DATASET
-train_loader,val_loader,test_loader = get_dataloader(SPLIT_DIR, IMAGES_DIR, MASKS_DIR, batch_size=4)
+# added augmentation -- turn off if not needed
+train_loader,val_loader,test_loader = get_dataloader(SPLIT_DIR, IMAGES_DIR, MASKS_DIR, batch_size=16, augment=True)
 
 # just to check the first batch
 images, masks = next(iter(train_loader))
@@ -104,9 +105,10 @@ trained_model, history = train(
     device=device,
     epochs=epochs,
     scheduler=scheduler_cosine,
-    save_dir="checkpoints/unet_adamW_cosine_20epochs_batch16",  # use a new directory for every experiment
+    save_dir="checkpoints/unet_adamW_cosine_20epochs_batch16_augment",  # use a new directory for every experiment
     load_path=None,  # set to a checkpoint, e.g. "checkpoints/baseline/last.pth", to resume training
 )
 
 # Evaluate the best model on the validation set
 results = evaluate(trained_model, val_loader, device, verbose=True)
+# %%
