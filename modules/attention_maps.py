@@ -59,6 +59,9 @@ class GradCAM:
         # Forward pass
         output = self.model(input_image)
 
+        if isinstance(output, dict):
+            output = output["out"]
+
         # Clear gradients
         self.model.zero_grad()
 
@@ -113,13 +116,17 @@ def apply_cam(image, label, cam, class_idx, prediction):
     plt.axis('off')
     
     plt.subplot(1, 4, 2)
-    plt.imshow(label == class_idx, cmap='gray')
-    plt.title(f'Label for Class {class_idx}')
+    # plt.imshow(label == class_idx, cmap='gray')
+    plt.imshow(label > 0.5, cmap='gray')
+    # plt.title(f'Label for Class {class_idx}')
+    plt.title("Ground Truth Mask")
     plt.axis('off')
     
     plt.subplot(1, 4, 3)
-    plt.imshow(prediction == class_idx, cmap='gray')
-    plt.title(f'Prediction for Class {class_idx}')
+    # plt.imshow(prediction == class_idx, cmap='gray')
+    plt.imshow(prediction > 0.5, cmap='gray')
+    # plt.title(f'Prediction for Class {class_idx}')
+    plt.title("Predicted Mask")
     plt.axis('off')
     
     plt.subplot(1, 4, 4)
