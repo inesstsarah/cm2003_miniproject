@@ -35,7 +35,8 @@ else:
 
 # %% LOAD DATASET
 # added augmentation -- turn off if not needed
-train_loader,val_loader,test_loader = get_dataloader(SPLIT_DIR, IMAGES_DIR, MASKS_DIR, batch_size=16, augment=True)
+train_loader,val_loader,test_loader = get_dataloader(SPLIT_DIR, IMAGES_DIR, MASKS_DIR, 
+                                                     batch_size=16, augment=True)
 
 # just to check the first batch
 images, masks = next(iter(train_loader))
