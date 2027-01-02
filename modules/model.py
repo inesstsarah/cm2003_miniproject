@@ -24,7 +24,10 @@ def get_swinunetr_model(in_channels=1, out_channels=1):
     model = SwinUNETR(
         spatial_dims=2,
         in_channels=in_channels, 
-        out_channels=out_channels)
+        out_channels=out_channels,
+        feature_size=48,
+        )
+    
     return model
 
 
